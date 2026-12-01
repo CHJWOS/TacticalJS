@@ -2,9 +2,12 @@
   "required": true,
   "minVersion": "0.8",
   "package": "me.chronir.tacticaljs.mixin",
-  "compatibilityLevel": "JAVA_8",
+  "compatibilityLevel": "JAVA_17",
   "refmap": "tacticaljs.refmap.json",
   "mixins": [
+    "ConsumableIndexManagerMixin",
+    "MeleeIndexManagerMixin",
+    "ThrowableIndexManagerMixin"
   ],
   "client": [
   ],

@@ -1,4 +1,4 @@
-package me.chronir.tacticaljs.event;
+package me.chronir.tacticaljs.event.index;
 
 import com.google.gson.JsonElement;
 import dev.aika.taczjs.forge.events.AbstractIndexLoadEvent;
@@ -9,7 +9,7 @@ public class ThrowableIndexLoadEvent extends AbstractIndexLoadEvent {
         super(id, json);
     }
 
-    public void remove() {
+    public void removeThrowable() {
         setRemove(true);
     }
 }
