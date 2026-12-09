@@ -3,8 +3,8 @@ package me.chronir.tacticaljs.mixin;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import dev.latvian.mods.kubejs.script.ScriptType;
+import me.chronir.tacticaljs.event.TJSServerEvents;
 import me.chronir.tacticaljs.event.index.MeleeIndexLoadEvent;
-import me.chronir.tacticaljs.event.TacticalJSEvents;
 import me.xjqsh.lrtactical.resource.manager.MeleeIndexManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -16,19 +16,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Map;
 
-@Mixin(MeleeIndexManager.class)
+@Mixin(value = MeleeIndexManager.class, remap = false)
 public abstract class MeleeIndexManagerMixin {
 
-    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("HEAD"), remap = false)
-    private void tacticaljs$onApply(Map<ResourceLocation, JsonElement> map, ResourceManager pResourceManager, ProfilerFiller pProfiler, CallbackInfo ci) {
-        if (!TacticalJSEvents.MELEE_INDEX_LOAD.hasListeners()) {
+    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At("HEAD"))
+    private void onApply(Map<ResourceLocation, JsonElement> map, ResourceManager pResourceManager, ProfilerFiller pProfiler, CallbackInfo ci) {
+        if (!TJSServerEvents.MELEE_INDEX_LOAD.hasListeners()) {
             return;
         }
 
         map.forEach((id, json) -> {
             MeleeIndexLoadEvent event = new MeleeIndexLoadEvent(id, json);
-            TacticalJSEvents.MELEE_INDEX_LOAD.post(ScriptType.STARTUP, event);
-            TacticalJSEvents.MELEE_INDEX_LOAD.post(ScriptType.SERVER, event);
+            TJSServerEvents.MELEE_INDEX_LOAD.post(ScriptType.SERVER, event);
 
             if (event.isRemove()) {
                 map.remove(id);

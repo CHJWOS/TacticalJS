@@ -2,14 +2,20 @@
 > If anything goes wrong, contact the project owner.
 # Script examples
 
-TacticalJS fires an event for every `index` JSON file LR Tactical loads. Use these events to change or remove throwables, melee weapons and consumables.
+TacticalJS registers its events on `TJSServerEvents`.
 
-Put scripts in `kubejs/startup_scripts/` or `kubejs/server_scripts/`. Events fire again on data reload, for example `/reload`.
+- `throwableIndexLoad`, `meleeIndexLoad`, `consumableIndexLoad` fire while LR Tactical loads its `index` JSON files. Use them to change or remove throwables, melee weapons and consumables.
+- `meleeAttack` fires on the server before a melee attack is resolved.
+- `throwableThrow` fires on the server before a throwable entity is created.
+
+Index events can be listened to from `kubejs/startup_scripts/` or `kubejs/server_scripts/`; gameplay events only from `kubejs/server_scripts/`. Events fire again on data reload, for example `/reload`.
+
+For an in-game smoke test, copy [../examples/tacticaljs_selftest.js](../examples/tacticaljs_selftest.js) to `kubejs/server_scripts/` and check `logs/kubejs/server.log` for `[TJS-TEST]` lines.
 
 ## Modify a throwable
 
 ```js
-TacticalJSEvents.throwableIndexLoad(event => {
+TJSServerEvents.throwableIndexLoad(event => {
     if (event.id.toString() !== 'lrtactical:example_throwable') return
 
     const json = JSON.parse(event.json)
@@ -26,7 +32,7 @@ TacticalJSEvents.throwableIndexLoad(event => {
 ## Modify a melee weapon
 
 ```js
-TacticalJSEvents.meleeIndexLoad(event => {
+TJSServerEvents.meleeIndexLoad(event => {
     if (event.id.toString() !== 'lrtactical:example_melee') return
 
     const json = JSON.parse(event.json)
@@ -38,7 +44,7 @@ TacticalJSEvents.meleeIndexLoad(event => {
 ## Modify a consumable
 
 ```js
-TacticalJSEvents.consumableIndexLoad(event => {
+TJSServerEvents.consumableIndexLoad(event => {
     if (event.id.toString() !== 'lrtactical:example_consumable') return
 
     const json = JSON.parse(event.json)
@@ -50,26 +56,53 @@ TacticalJSEvents.consumableIndexLoad(event => {
 ## Remove entries
 
 ```js
-TacticalJSEvents.throwableIndexLoad(event => {
+TJSServerEvents.throwableIndexLoad(event => {
     if (event.id.toString() === 'lrtactical:example_throwable') {
         event.removeThrowable()
     }
 })
 
-TacticalJSEvents.meleeIndexLoad(event => {
+TJSServerEvents.meleeIndexLoad(event => {
     if (event.id.toString() === 'lrtactical:example_melee') {
         event.removeMelee()
     }
 })
 
-TacticalJSEvents.consumableIndexLoad(event => {
+TJSServerEvents.consumableIndexLoad(event => {
     if (event.id.toString() === 'lrtactical:example_consumable') {
         event.removeConsumable()
     }
 })
 ```
 
-## Event object
+## Melee attack
+
+```js
+TJSServerEvents.meleeAttack(event => {
+    if (event.equipmentId == null || event.equipmentId.toString() !== 'lrtactical:example_melee') return
+
+    // The target list is mutable; clearing it keeps the swing but deals no damage.
+    event.rawTargets.clear()
+
+    // Or stop the whole attack:
+    // event.cancel()
+})
+```
+
+`event.action.id` is `attack_left` or `attack_right`; `event.combo` is the combo count.
+
+## Throwable throw
+
+```js
+TJSServerEvents.throwableThrow(event => {
+    if (event.equipmentId == null || event.equipmentId.toString() !== 'lrtactical:example_throwable') return
+
+    // Cancelling skips entity creation, item consumption and cooldown.
+    event.cancel()
+})
+```
+
+## Index event object
 
 | Member | Type | Description |
 |---|---|---|
@@ -81,8 +114,35 @@ TacticalJSEvents.consumableIndexLoad(event => {
 
 Top-level JSON fields are usually `name`, `tooltip`, `sort`, `type`, `base_item` and `data`. The contents of `data` are defined by LR's throwable, melee and consumable types.
 
+## Gameplay event object
+
+| Member | Type | Description |
+|---|---|---|
+| `event.entity` | `LivingEntity` | The attacker or thrower |
+| `event.equipment` | `ItemStack` | The held item |
+| `event.equipmentId` | `ResourceLocation \| null` | LR item id, e.g. `lrtactical:example_melee` |
+| `event.cancel()` | `void` | Cancel the attack/throw; stops remaining listeners |
+
+`meleeAttack` additionally exposes:
+
+| Member | Type | Description |
+|---|---|---|
+| `event.action` | `MeleeAction` | `event.action.id` is `attack_left` or `attack_right` |
+| `event.combo` | `int` | Combo count |
+| `event.rawTargets` | `List<Entity>` | Mutable target list |
+| `event.cancelAttack()` | `void` | Same as `event.cancel()` |
+
+`throwableThrow` additionally exposes:
+
+| Member | Type | Description |
+|---|---|---|
+| `event.world` | `Level` | The server level |
+| `event.index` | `ThrowableIndex` | The throwable index being thrown |
+
 ## Notes
 
 - `event.json` is the original LR JSON; parse it with `JSON.parse` and write it back with `event.setJson(JSON.stringify(...))`.
 - Data is server-authoritative. Editing client `index` JSON does not override data synced from the server.
 - Reading `event.json` counts as a read, not a modification; only `setJson` or a `remove*` call changes the entry.
+- `event.cancel()` is the standard KubeJS cancellation; `cancelAttack()` is only a convenience alias on `meleeAttack`.
+- Changing `event.action` or `event.combo` is not supported; they are read-only to avoid client/server desync.

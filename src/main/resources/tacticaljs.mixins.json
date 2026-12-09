@@ -7,7 +7,9 @@
   "mixins": [
     "ConsumableIndexManagerMixin",
     "MeleeIndexManagerMixin",
-    "ThrowableIndexManagerMixin"
+    "MeleeItemMixin",
+    "ThrowableIndexManagerMixin",
+    "ThrowableItemMixin"
   ],
   "client": [
   ],

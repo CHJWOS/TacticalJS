@@ -16,10 +16,28 @@ This project contains AI generated contents.
 | TaCZ JS | 1.5.0 |
 
 > While the project doesn't depend on TaCZ, you still have to install it since it's the dependency of LR Tactical and TaCZ JS.
+>
+> KubeJS additionally requires Rhino and Architectury API at runtime.
+
+### Events
+
+All events are registered on `TJSServerEvents`.
+
+| Event | Available in | Description |
+|---|---|---|
+| `throwableIndexLoad` | startup / server | Before a throwable index JSON is parsed |
+| `meleeIndexLoad` | startup / server | Before a melee weapon index JSON is parsed |
+| `consumableIndexLoad` | startup / server | Before a consumable index JSON is parsed |
+| `meleeAttack` | server | Before a melee attack is resolved |
+| `throwableThrow` | server | Before a throwable is created and thrown |
+
+`indexLoad` events can edit the JSON (`event.json`, `event.setJson(...)`) or remove the entry. `meleeAttack` and `throwableThrow` are gameplay events; call `event.cancel()` to stop the action.
 
 ### Examples
 
 See [docs/EXAMPLES.md](docs/EXAMPLES.md) for full script examples (modify, remove, event object reference).
+
+A self-test script is available at [examples/tacticaljs_selftest.js](examples/tacticaljs_selftest.js).
 
 ### License
 
